@@ -1,10 +1,12 @@
 "use client";
 
 import axios from "axios";
-import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import type { DairyStatementProps, DairyStatementRow } from "@/pdf/InvoicePDF";
 import "dotenv/config";
+import { useGetData } from "@/services/queries";
+import { useGenerateInvoicesZip } from "@/services/mutations";
+import { Spinner } from "./ui/spinner";
 interface SheetResponse {
   range: string;
   majorDimension: string;
@@ -128,48 +130,69 @@ function groupByCustomer(rows: InvoiceRow[]): DairyStatementProps[] {
   });
 }
 
-const {NEXT_PUBLIC_SHEET_ID} = process.env;
-const {NEXT_PUBLIC_GCP_API_KEY} = process.env ;
+// const { NEXT_PUBLIC_SHEET_ID } = process.env;
+// const { NEXT_PUBLIC_GCP_API_KEY } = process.env;
 
 const MainComponent = () => {
-  const [invoices, setInvoices] = useState<DairyStatementProps[]>([]);
-  const [loading, setLoading] = useState(true);
+  const downloadInvoicesMutations = useGenerateInvoicesZip();
+  const sheetKey = "Apr_26";
+  const getDataQuery = useGetData(sheetKey);
 
-  useEffect(() => {
-    axios
-      .get<SheetResponse>(
-        `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/May_26?key=${GCP_API_KEY}`,
-      )
-      .then((res) => {
-        const rows = parseSheetData(res.data);
-        setInvoices(groupByCustomer(rows));
-      })
-      .finally(() => setLoading(false));
-  }, []);
+  if (getDataQuery.isPending) {
+    return <div>Loading......</div>;
+  }
+  if (getDataQuery.isError) {
+    return <span>Some Error</span>;
+  }
+  const invoices = groupByCustomer(parseSheetData(getDataQuery.data));
 
-  const downloadZip = async () => {
-    const response = await fetch("/api/v1/generate-bills", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(invoices),
-    });
+  // useEffect(() => {
+  //   axios
+  //     .get<SheetResponse>(
+  //       `https://sheets.googleapis.com/v4/spreadsheets/${NEXT_PUBLIC_SHEET_ID}/values/May_26?key=${NEXT_PUBLIC_GCP_API_KEY}`,
+  //     )
+  //     .then((res) => {
+  //       const rows = parseSheetData(res.data);
+  //       setInvoices(groupByCustomer(rows));
+  //     })
+  //     .finally(() => setLoading(false));
+  // }, []);
 
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "invoices.zip";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  // const downloadZip = async () => {
+  //   const response = await fetch("/api/v1/generate-bills", {
+  //     method: "POST",
+  //     headers: { "Content-Type": "application/json" },
+  //     body: JSON.stringify(invoices),
+  //   });
+
+  //   const blob = await response.blob();
+  //   const url = URL.createObjectURL(blob);
+  //   const a = document.createElement("a");
+  //   a.href = url;
+  //   a.download = `${sheetKey}_invoices.zip`;
+  //   a.click();
+  //   URL.revokeObjectURL(url);
+  // };
 
   return (
     <div>
-      {NEXT_PUBLIC_SHEET_ID}
-      {NEXT_PUBLIC_GCP_API_KEY}
-      <Button onClick={downloadZip} disabled={loading}>
-        {loading ? "Loading..." : "Generate Invoices"}
-      </Button>
+      {downloadInvoicesMutations.isPending ? (
+        <Button disabled>
+          <Spinner data-icon="inline-start" />
+          Please wait
+        </Button>
+      ) : (
+        <Button
+          onClick={() => {
+            downloadInvoicesMutations.mutate({
+              invoices: invoices,
+              sheetKey: sheetKey,
+            });
+          }}
+        >
+          Generate Bulk Invoices
+        </Button>
+      )}
     </div>
   );
 };
