@@ -28,6 +28,16 @@ export const fetchData = async (sheetKey: string) => {
   return response.data;
 };
 
+export const downloadSingleInvoice = async (invoice: DairyStatementProps) => {
+  const response = await axios({
+    method: "POST",
+    url: "/api/v1/generate-single-bill",
+    data: JSON.stringify(invoice),
+    responseType: "blob",
+  });
+  return response.data as Blob;
+};
+
 export const downloadZip = async (invoices: DairyStatementProps[]) => {
   const response = await axios({
     method: "POST",
