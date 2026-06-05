@@ -24,6 +24,7 @@ import {
   PieChartIcon,
   MapIcon,
 } from "lucide-react";
+import { NavId } from "@/app/dashboard/page";
 
 // This is sample data.
 const data = {
@@ -88,12 +89,14 @@ const data = {
   },
 };
 
-export function AppSidebar({
-  onSelect,
-  ...props
-}: Omit<React.ComponentProps<typeof Sidebar>, "onSelect"> & {
-  onSelect?: (title: string) => void;
-}) {
+type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
+  NavBar?: {
+    activeId: NavId;
+    onSelect: (id: NavId) => void;
+  };
+};
+
+export function AppSidebar({ NavBar, ...props }: AppSidebarProps) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -103,7 +106,7 @@ export function AppSidebar({
         />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} onSelect={onSelect} />
+        <NavMain items={data.navMain} activeId={NavBar?.activeId} onItemSelect={NavBar ? (id) => NavBar.onSelect(id as NavId) : undefined} />
         {/* <NavProjects projects={data.projects} /> */}
       </SidebarContent>
       <SidebarFooter>

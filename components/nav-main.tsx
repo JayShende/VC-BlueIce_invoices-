@@ -19,16 +19,18 @@ import { ChevronRightIcon } from "lucide-react";
 
 export function NavMain({
   items,
-  onSelect,
+  activeId,
+  onItemSelect,
 }: {
   items: {
     title: string;
     url: string;
     icon?: React.ReactNode;
     isActive?: boolean;
-    id:string
+    id: string;
   }[];
-  onSelect?: (title: string) => void;
+  activeId?: string;
+  onItemSelect?: (id: string) => void;
 }) {
   return (
     <SidebarGroup>
@@ -42,7 +44,11 @@ export function NavMain({
             className="group/collapsible"
           >
             <SidebarMenuItem>
-              <SidebarMenuButton tooltip={item.title} onClick={() => onSelect?.(item.title)}>
+              <SidebarMenuButton
+                tooltip={item.title}
+                isActive={activeId == item.id}
+                onClick={() => onItemSelect?.(item.id)}
+              >
                 {item.icon}
                 <span>{item.title}</span>
               </SidebarMenuButton>

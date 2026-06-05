@@ -1,12 +1,22 @@
 "use client";
 
-import axios from "axios";
 import { Button } from "./ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 import type { DairyStatementProps, DairyStatementRow } from "@/pdf/InvoicePDF";
 import "dotenv/config";
-import { useGetData } from "@/services/queries";
+import { useGetSheetMetaData } from "@/services/queries";
+import { fetchData } from "@/services/api";
 import { useGenerateInvoicesZip } from "@/services/mutations";
 import { Spinner } from "./ui/spinner";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+
 interface SheetResponse {
   range: string;
   majorDimension: string;
@@ -50,6 +60,9 @@ const MONTH_NAMES = [
   "Nov",
   "Dec",
 ];
+
+const BILLING_MONTH_PATTERN =
+  /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)_\d{2}$/;
 
 function parseDate(
   dateStr: string,
@@ -130,68 +143,79 @@ function groupByCustomer(rows: InvoiceRow[]): DairyStatementProps[] {
   });
 }
 
-// const { NEXT_PUBLIC_SHEET_ID } = process.env;
-// const { NEXT_PUBLIC_GCP_API_KEY } = process.env;
-
 const MainComponent = () => {
-  const downloadInvoicesMutations = useGenerateInvoicesZip();
-  const sheetKey = "Apr_26";
-  const getDataQuery = useGetData(sheetKey);
+  const [fetchMeta, setFetchMeta] = useState(false);
+  const [selectedMonth, setSelectedMonth] = useState<string>("");
+  const [isGenerating, setIsGenerating] = useState(false);
 
-  if (getDataQuery.isPending) {
-    return <div>Loading......</div>;
-  }
-  if (getDataQuery.isError) {
-    return <span>Some Error</span>;
-  }
-  const invoices = groupByCustomer(parseSheetData(getDataQuery.data));
+  const queryClient = useQueryClient();
+  const metaQuery = useGetSheetMetaData(fetchMeta);
+  const downloadMutation = useGenerateInvoicesZip();
 
-  // useEffect(() => {
-  //   axios
-  //     .get<SheetResponse>(
-  //       `https://sheets.googleapis.com/v4/spreadsheets/${NEXT_PUBLIC_SHEET_ID}/values/May_26?key=${NEXT_PUBLIC_GCP_API_KEY}`,
-  //     )
-  //     .then((res) => {
-  //       const rows = parseSheetData(res.data);
-  //       setInvoices(groupByCustomer(rows));
-  //     })
-  //     .finally(() => setLoading(false));
-  // }, []);
+  const availableMonths: string[] =
+    metaQuery.data?.sheets
+      ?.map((s: { properties: { title: string } }) => s.properties.title)
+      .filter((title: string) => BILLING_MONTH_PATTERN.test(title)) ?? [];
 
-  // const downloadZip = async () => {
-  //   const response = await fetch("/api/v1/generate-bills", {
-  //     method: "POST",
-  //     headers: { "Content-Type": "application/json" },
-  //     body: JSON.stringify(invoices),
-  //   });
-
-  //   const blob = await response.blob();
-  //   const url = URL.createObjectURL(blob);
-  //   const a = document.createElement("a");
-  //   a.href = url;
-  //   a.download = `${sheetKey}_invoices.zip`;
-  //   a.click();
-  //   URL.revokeObjectURL(url);
-  // };
+  const handleGenerate = async () => {
+    if (!selectedMonth) return;
+    setIsGenerating(true);
+    try {
+      const data = await queryClient.fetchQuery({
+        queryKey: ["Billing_Data", selectedMonth],
+        queryFn: () => fetchData(selectedMonth),
+      });
+      const invoices = groupByCustomer(parseSheetData(data));
+      await downloadMutation.mutateAsync({ invoices, sheetKey: selectedMonth });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   return (
-    <div>
-      {downloadInvoicesMutations.isPending ? (
+    <div className="flex flex-col gap-4 max-w-sm">
+      {!fetchMeta ? (
+        <Button onClick={() => setFetchMeta(true)}>
+          Load Available Months
+        </Button>
+      ) : metaQuery.isPending ? (
         <Button disabled>
           <Spinner data-icon="inline-start" />
-          Please wait
+          Loading months...
         </Button>
+      ) : metaQuery.isError ? (
+        <div className="text-sm text-destructive">
+          Failed to load months.{" "}
+          <button className="underline" onClick={() => metaQuery.refetch()}>
+            Retry
+          </button>
+        </div>
       ) : (
-        <Button
-          onClick={() => {
-            downloadInvoicesMutations.mutate({
-              invoices: invoices,
-              sheetKey: sheetKey,
-            });
-          }}
-        >
-          Generate Bulk Invoices
-        </Button>
+        <>
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select billing month" />
+            </SelectTrigger>
+            <SelectContent>
+              {availableMonths.map((month) => (
+                <SelectItem key={month} value={month}>
+                  {month}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {isGenerating ? (
+            <Button disabled>
+              <Spinner data-icon="inline-start" />
+              Please wait...
+            </Button>
+          ) : (
+            <Button disabled={!selectedMonth} onClick={handleGenerate}>
+              Generate Bulk Invoices
+            </Button>
+          )}
+        </>
       )}
     </div>
   );

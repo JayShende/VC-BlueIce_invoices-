@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchData,  } from "./api";
+import { fetchData, fetchSheetMetaData } from "./api";
 
 // export function useGetSheetMetaData() {
 //   return useQuery({
@@ -8,9 +8,18 @@ import { fetchData,  } from "./api";
 //   });
 // }
 
-export function useGetData(sheetKey: string) {
+export function useGetData(sheetKey: string, enabled: boolean) {
   return useQuery({
-    queryKey: ["Billing_Data"],
+    queryKey: ["Billing_Data", sheetKey],
     queryFn: () => fetchData(sheetKey),
+    enabled,
+  });
+}
+
+export function useGetSheetMetaData(enabled: boolean) {
+  return useQuery({
+    queryKey: ["SheetMetaData"],
+    queryFn: fetchSheetMetaData,
+    enabled,
   });
 }

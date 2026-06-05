@@ -11,6 +11,14 @@ import "dotenv/config";
 //   return response.data;
 // };
 
+export const fetchSheetMetaData = async () => {
+  const response = await axios({
+    method: "GET",
+    url: "/api/v1/getSheetMetaData",
+  });
+  return response.data;
+};
+
 export const fetchData = async (sheetKey: string) => {
   const response = await axios({
     method: "GET",
