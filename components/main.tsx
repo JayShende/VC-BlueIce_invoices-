@@ -149,7 +149,7 @@ const MainComponent = () => {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const queryClient = useQueryClient();
-  const metaQuery = useGetSheetMetaData(fetchMeta);
+  const metaQuery = useGetSheetMetaData();
   const downloadMutation = useGenerateInvoicesZip();
 
   const availableMonths: string[] =
