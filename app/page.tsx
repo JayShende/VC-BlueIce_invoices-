@@ -1,11 +1,12 @@
 "use client";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import { useEffect } from "react";
 
 const Home = () => {
+  const router = useRouter();
   useEffect(() => {
-    redirect("/dashboard");
+    router.push("/dashboard");
   }, []);
   return <div></div>;
 };

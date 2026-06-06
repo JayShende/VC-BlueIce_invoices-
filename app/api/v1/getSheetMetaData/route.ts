@@ -9,6 +9,5 @@ export async function GET(req: NextRequest) {
     method: "get",
     url: url,
   });
-  console.log(data.data);
   return NextResponse.json(data.data);
 }

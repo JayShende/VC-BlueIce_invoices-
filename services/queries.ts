@@ -8,18 +8,16 @@ import { fetchData, fetchSheetMetaData } from "./api";
 //   });
 // }
 
-export function useGetData(sheetKey: string, enabled: boolean) {
+export function useGetData(sheetKey: string) {
   return useQuery({
     queryKey: ["Billing_Data", sheetKey],
     queryFn: () => fetchData(sheetKey),
-    enabled,
   });
 }
 
-export function useGetSheetMetaData(enabled: boolean) {
+export function useGetSheetMetaData() {
   return useQuery({
     queryKey: ["SheetMetaData"],
     queryFn: fetchSheetMetaData,
-    enabled,
   });
 }
