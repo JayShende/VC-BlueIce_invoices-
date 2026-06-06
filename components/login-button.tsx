@@ -1,11 +1,9 @@
 "use client";
 import { GoogleLogin } from "@react-oauth/google";
 import axios from "axios";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 const LoginBtn = () => {
-  const router = useRouter();
   return (
     <GoogleLogin
       onSuccess={async (credentialResponse) => {
@@ -17,7 +15,7 @@ const LoginBtn = () => {
           });
           const data = response.data;
           if (data.success) {
-            router.push("/dashboard");
+            window.location.href="/dashboard"
             toast.success("Welcome To The Dashboard");
           } else {
             toast.error("Unauthorised, Access Denied!");
