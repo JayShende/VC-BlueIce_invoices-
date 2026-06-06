@@ -106,11 +106,17 @@ export function AppSidebar({ NavBar, ...props }: AppSidebarProps) {
         />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} activeId={NavBar?.activeId} onItemSelect={NavBar ? (id) => NavBar.onSelect(id as NavId) : undefined} />
+        <NavMain
+          items={data.navMain}
+          activeId={NavBar?.activeId}
+          onItemSelect={
+            NavBar ? (id) => NavBar.onSelect(id as NavId) : undefined
+          }
+        />
         {/* <NavProjects projects={data.projects} /> */}
       </SidebarContent>
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

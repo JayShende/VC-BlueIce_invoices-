@@ -42,7 +42,14 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
 
-  return NextResponse.next();
+  const res = NextResponse.next();
+  if (session) {
+    res.cookies.set("session", JSON.stringify(session), {
+      httpOnly: false, // must be false so client JS can read it for localStorage sync
+      path: "/",
+    });
+  }
+  return res;
 }
 
 export const config = {
